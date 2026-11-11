@@ -172,10 +172,18 @@ trait TraitGuestController
         // overridden. Nevertheless, some modules add elements.
         // For user profile: append options "exclude_public_show" and "exclude_public_edit"
         // to elements.
+
+        $blacklisted_user_settings = $this->settings()->get('user_settings_blacklist');
+
+        $blacklisted_elements = array_fill_keys($blacklisted_user_settings, 'user-settings');
+
         $elements = [
             'filesideload_user_dir' => 'user-settings',
             'locale' => 'user-settings',
         ];
+
+        $elements = $elements + $blacklisted_elements;
+
         if ($isExternalUser) {
             $elements['o:email'] = 'user-information';
             $elements['o:name'] = 'user-information';

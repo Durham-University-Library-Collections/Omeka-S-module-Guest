@@ -553,6 +553,23 @@ class SettingsFieldset extends Fieldset
                         TXT,
                 ],
             ])
+
+            ->add([
+                'name' => 'user_settings_blacklist',
+                'type' => OmekaElement\ArrayTextarea::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'User Settings to be excluded from registration form.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'user_settings_blacklist',
+                    'rows' => 5,
+                    'placeholder' => <<<'TXT'
+                        example_user_setting
+                        other_example_user_setting
+                        TXT,
+                ],
+            ])
         ;
     }
 }
