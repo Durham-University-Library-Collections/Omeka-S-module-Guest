@@ -175,14 +175,14 @@ trait TraitGuestController
 
         $blacklisted_user_settings = $this->settings()->get('user_settings_blacklist');
 
-        $blacklisted_elements = array_fill_keys($blacklisted_user_settings, 'user-settings');
+        $blocklisted_elements = array_fill_keys($blocklisted_user_settings, 'user-settings');
 
         $elements = [
             'filesideload_user_dir' => 'user-settings',
             'locale' => 'user-settings',
         ];
 
-        $elements = $elements + $blacklisted_elements;
+        $elements = $elements + $blocklisted_elements;
 
         if ($isExternalUser) {
             $elements['o:email'] = 'user-information';
