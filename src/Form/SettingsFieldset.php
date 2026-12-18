@@ -565,7 +565,8 @@ class SettingsFieldset extends Fieldset
                     'id' => 'user_settings_blacklist',
                     'rows' => 5,
                     'placeholder' => <<<'TXT'
-                        example_user_setting
+                        mapping_max_zoom
+                        mapping_min_zoom
                         other_example_user_setting
                         TXT,
                 ],

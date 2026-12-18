@@ -387,7 +387,7 @@ return [
             ],
             'guest_login_session' => false,
             'guest_cors' => [],
-            'user_settings_blacklist' => [],
+            'user_settings_blocklist' => [],
         ],
 
         // Site settings.
