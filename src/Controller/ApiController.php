@@ -75,6 +75,11 @@ class ApiController extends \Omeka\Controller\ApiController
     protected $userAdapter;
 
     /**
+     * @var callable|null
+     */
+    protected $requireSecondFactor;
+
+    /**
      * @var array
      */
     protected $config;
@@ -89,7 +94,8 @@ class ApiController extends \Omeka\Controller\ApiController
         Paginator $paginator,
         SiteAdapter $siteAdapter,
         TranslatorInterface $translator,
-        UserAdapter $userAdapter
+        UserAdapter $userAdapter,
+        ?callable $requireSecondFactor = null
     ) {
         $this->acl = $acl;
         $this->api = $api;
@@ -101,6 +107,7 @@ class ApiController extends \Omeka\Controller\ApiController
         $this->siteAdapter = $siteAdapter;
         $this->translator = $translator;
         $this->userAdapter = $userAdapter;
+        $this->requireSecondFactor = $requireSecondFactor;
     }
 
     /**
@@ -306,6 +313,12 @@ class ApiController extends \Omeka\Controller\ApiController
             );
         }
 
+        if ($this->requireSecondFactor && ($this->requireSecondFactor)($user)) {
+            return $this->jSend(JSend::ERROR, null,
+                $this->translate('This user requires a two-factor authentication, so the login via the api is not possible.') // @translate
+            );
+        }
+
         // TODO Use chain storage.
         // Add a local session cookie for api access to simplify process with
         // modules or themes that don't support api credentials, neither
@@ -352,8 +365,9 @@ class ApiController extends \Omeka\Controller\ApiController
         $eventManager->trigger('user.login', $user);
 
         // Redirect if needed (without session token: it won't be readable).
-        $redirect = $this->params()->fromQuery('redirect');
-        if ($redirect) {
+        $redirect = $this->params()->fromQuery('redirect_url')
+            ?: $this->params()->fromQuery('redirect');
+        if ($redirect && $this->isLocalUrl($redirect)) {
             return $this->redirect()->toUrl($redirect);
         }
 

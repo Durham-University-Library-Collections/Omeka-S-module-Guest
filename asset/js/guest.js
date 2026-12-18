@@ -1,7 +1,7 @@
 'use strict';
 
 (function ($) {
-    $(document).ready(function() {
+    $(function() {
 
         /**
          * @see ContactUs, Guest, Selection, TwoFactorAuth.
@@ -10,23 +10,23 @@
         /**
          * Get or create the spinner of a button, hidden by default.
          *
-         * The spinner is prepended inside a button or a link, and inserted
-         * before an input, that cannot contain an element. It is created on
-         * load, so it takes its place and the button is not resized when busy.
+         * The spinner is appended inside a button or a link, and inserted after
+         * an input, that cannot contain an element. It is created on load, so
+         * it takes its place and the button is not resized when busy.
          */
         const spinnerOf = function (element) {
             const button = $(element);
             const isInput = button.is('input');
-            let spinner = isInput ? button.prev('span.spinner') : button.children('span.spinner');
+            let spinner = isInput ? button.next('span.spinner') : button.children('span.spinner');
             if (!spinner.length) {
                 spinner = $('<span class="spinner fas fa-sync" aria-hidden="true"></span>');
-                isInput ? spinner.insertBefore(button) : spinner.prependTo(button);
+                isInput ? spinner.insertAfter(button) : spinner.appendTo(button);
             }
             return spinner;
         };
 
         /**
-         * Disable the button and display the spinner at the left of its label.
+         * Disable the button and display the spinner at the right of its label.
          */
         const beforeSpin = function (element) {
             spinnerOf(element).addClass('fa-spin');
@@ -192,6 +192,10 @@
                             return;
                         }
                     }
+                    // The dialog is added after the load, so prepare its spinners now.
+                    $(dialog).find('#login-token-form [type=submit], .resend-code').each(function () {
+                        spinnerOf(this);
+                    });
                     dialog.showModal();
                     $(dialog).trigger('o:dialog-opened');
                 })
@@ -291,28 +295,25 @@
         });
 
         /**
-         * Preload the login dialog once the page is idle, so a click on any
-         * .button-login is instantaneous (no AJAX wait). Skipped if a dialog is
-         * already present or no login button exists.
+         * Preload the login dialog on hover or focus of a login button, so the
+         * click is instantaneous.
+         *
+         * Not on page load: the form csrf token would start a session for each
+         * visitor and bot.
          */
-        const preloadLoginDialog = function () {
-            if (document.querySelector('dialog.dialog-login')) return;
-            const button = document.querySelector('.button-login[data-url], .button-login[href]');
-            if (!button) return;
-            const url = button.getAttribute('data-url') || button.getAttribute('href');
+        let loginDialogPreloaded = false;
+        $(document).on('pointerenter focusin', '.button-login[data-url], .button-login[href]', function () {
+            if (loginDialogPreloaded || document.querySelector('dialog.dialog-login')) return;
+            const url = this.getAttribute('data-url') || this.getAttribute('href');
             if (!url) return;
+            loginDialogPreloaded = true;
             $.ajax({ type: 'GET', url: url, xhrFields: { withCredentials: true } })
                 .done(function (data) {
                     if (document.querySelector('dialog.dialog-login')) return;
                     const dialog = data && data.data ? data.data.dialog : null;
                     if (dialog) $('body').append(dialog);
                 });
-        };
-        if ('requestIdleCallback' in window) {
-            requestIdleCallback(preloadLoginDialog, { timeout: 2000 });
-        } else {
-            setTimeout(preloadLoginDialog, 800);
-        }
+        });
 
         /**
          * Prepare and display the dialog to log in.
@@ -321,6 +322,12 @@
             e.preventDefault();
             const button = $(this);
             const urlButton = button.attr('data-url') ? button.attr('data-url') : button.attr('href');
+            const preloaded = document.querySelector('dialog.dialog-login');
+            if (preloaded) {
+                preloaded.showModal();
+                $(preloaded).trigger('o:dialog-opened');
+                return;
+            }
             $
                 .ajax({
                     type: 'GET',

@@ -170,11 +170,15 @@ trait TraitGuestController
         // in public guest form.
         // Most of admin elements are now removed directly since the form is
         // overridden. Nevertheless, some modules add elements.
-        // For user profile: append options "exclude_public_show" and "exclude_public_edit"
-        // to elements.
+        // For user profile: set the options "show" and "edit" of elements.
         $elements = [
             'filesideload_user_dir' => 'user-settings',
             'locale' => 'user-settings',
+            // Module Mapping since version 2.3.0.
+            'mapping_basemap_provider' => 'user-settings',
+            'mapping_min_zoom' => 'user-settings',
+            'mapping_max_zoom' => 'user-settings',
+            'mapping_default_bounds' => 'user-settings',
         ];
         if ($isExternalUser) {
             $elements['o:email'] = 'user-information';
@@ -447,23 +451,17 @@ trait TraitGuestController
             return false;
         }
 
-        // Allow relative URLs starting with /
-        if (strpos($url, '/') === 0 && strpos($url, '//') !== 0) {
-            return true;
+        // A local path, but not a protocol relative url ("//host" or "/\host").
+        if ($url[0] === '/') {
+            return !isset($url[1]) || ($url[1] !== '/' && $url[1] !== '\\');
         }
 
-        // Check if URL is on the same host.
+        // An absolute url on the same host.
         $parsedUrl = parse_url($url);
-        if (!isset($parsedUrl['host'])) {
-            // Relative URL without leading slash - allow it.
-            return true;
-        }
-
-        // Compare with current host.
-        $request = $this->getRequest();
-        $currentHost = $request->getUri()->getHost();
-
-        return $parsedUrl['host'] === $currentHost;
+        $uri = $this->getRequest()->getUri();
+        return in_array(strtolower($parsedUrl['scheme'] ?? ''), ['http', 'https'], true)
+            && isset($parsedUrl['host'])
+            && strtolower($parsedUrl['host']) === strtolower((string) $uri->getHost());
     }
 
     /**
@@ -490,17 +488,14 @@ trait TraitGuestController
         $siteSlug = $siteSlug
             ?: $this->params('site-slug')
             ?: ($this->currentSite() ? $this->currentSite()->slug() : '');
-        $helpers = $this->viewHelpers();
-        $basePath = $helpers->get('basePath')();
-        $path = $basePath . '/s/' . $siteSlug
-            . '/guest/' . $action;
-        if ($query) {
-            $path .= '?' . http_build_query($query);
-        }
-        if ($canonical) {
-            $path = $helpers->get('serverUrl')() . $path;
-        }
-        return $path;
+        // Build the url with the route, and not with a hard coded "/s/",
+        // because the module CleanUrl allows to rename this prefix or to skip
+        // it for the main site: a hard coded prefix is then not routable.
+        return $this->viewHelpers()->get('url')(
+            'site/guest/' . $routeType,
+            ['site-slug' => $siteSlug, 'action' => $action],
+            ['query' => $query, 'force_canonical' => $canonical]
+        );
     }
 
     /**

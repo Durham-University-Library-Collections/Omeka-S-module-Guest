@@ -21,6 +21,7 @@ if ($form) $form->prepare();
 
 if (!empty($formToken)) {
     $headLink
+        ->appendStylesheet($assetUrl('css/common-dialog.css', 'Common'))
         ->appendStylesheet($assetUrl('css/two-factor-auth.css', 'TwoFactorAuth'));
     $headScript
         ->appendFile($assetUrl('js/two-factor-auth.js', 'TwoFactorAuth'), 'text/javascript', ['defer' => 'defer']);
@@ -36,7 +37,7 @@ if (!empty($formToken)) {
         <?= $this->form($form) ?>
     </div>
     <p class="forgot-password">
-        <?= $hyperlink($translate('Forgot password?'), $basePath() . '/s/' . $site->slug() . '/guest/forgot-password') ?>
+        <?= $hyperlink($translate('Forgot password?'), $this->url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'forgot-password'])) ?>
     </p>
     <?= isset($formToken) ? $this->partial('common/dialog/2fa-token', ['site' => $site, 'form' => $formToken]) : '' ?>
     <?php endif; ?>
